@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tournament Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .card { max-width: 680px; margin: 0 auto 16px; background: #1e293b; padding: 16px; border-radius: 12px; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; margin: 4px 0; }
+    input { width: 100%; box-sizing: border-box; background: #0f172a; color: #fff; }
+    button { background: #22c55e; color: #052e16; font-weight: 700; border: none; cursor: pointer; }
+    .item { border-top: 1px solid #334155; padding-top: 10px; margin-top: 10px; }
+    .muted { color: #94a3b8; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Tournament Hub</h2>
+    <p id="status" class="muted">Supabase কানেক্ট হচ্ছে...</p>
+    <div id="auth-box">
+      <input id="email" type="email" placeholder="ইমেইল" />
+      <input id="password" type="password" placeholder="পাসওয়ার্ড" />
+      <button onclick="signUp()">Sign Up</button>
+      <button onclick="signIn()">Log In</button>
+    </div>
+    <div id="user-box" style="display:none;">
+      <p id="user-info"></p>
+      <button onclick="signOut()">Log Out</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>টুর্নামেন্ট তালিকা</h3>
+    <div id="tournaments"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://qdsemdzlsehdppbqvetz.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function refreshAuth() {
+      const { data: { user } } = await sb.auth.getUser();
+      const status = document.getElementById('status');
+      const authBox = document.getElementById('auth-box');
+      const userBox = document.getElementById('user-box');
+
+      if (user) {
+        status.textContent = 'লগইন করা আছে';
+        authBox.style.display = 'none';
+        userBox.style.display = 'block';
+        document.getElementById('user-info').textContent = 'ইউজার: ' + user.email;
+      } else {
+        status.textContent = 'লগইন করুন বা সাইন আপ করুন';
+        authBox.style.display = 'block';
+        userBox.style.display = 'none';
+      }
+    }
+
+    async function signUp() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await sb.auth.signUp({ email, password });
+      alert(error ? error.message : 'সাইন আপ হয়েছে! ইমেইল চেক করো (প্রয়োজনে)।');
+      refreshAuth();
+    }
+
+    async function signIn() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      alert(error ? error.message : 'লগইন সফল!');
+      refreshAuth();
+    }
+
+    async function signOut() {
+      await sb.auth.signOut();
+      refreshAuth();
+    }
+
+    async function loadTournaments() {
+      const box = document.getElementById('tournaments');
+      const { data, error } = await sb
+        .fr
